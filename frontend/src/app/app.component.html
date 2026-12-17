@@ -1,0 +1,217 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" (click)="newEpisode(); $event.preventDefault()">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span>voicecast<span class="brand-light"> studio</span></span>
+    </a>
+
+    <div class="sidebar-label">WORKSPACE</div>
+    <button class="nav-button active" type="button" (click)="newEpisode()">
+      <span class="nav-icon" aria-hidden="true">✦</span> Create an episode
+    </button>
+
+    <div class="library-heading">
+      <span class="sidebar-label">YOUR LIBRARY</span>
+      <button class="icon-button" type="button" aria-label="Create a new episode" (click)="newEpisode()">+</button>
+    </div>
+    <div *ngIf="episodes.length === 0" class="library-empty">
+      <span aria-hidden="true">◷</span>
+      <p>Your saved episodes will show up here.</p>
+    </div>
+    <div *ngFor="let episode of episodes" class="episode-link-row">
+      <button class="episode-link" type="button" (click)="openEpisode(episode)">
+        <span class="episode-link-icon" aria-hidden="true">♫</span>
+        <span class="episode-link-copy">
+          <strong>{{ episode.title }}</strong>
+          <small>{{ episode.createdAt | date:'MMM d' }} · {{ episode.durationMinutes }} min</small>
+        </span>
+      </button>
+      <button class="delete-episode" type="button" (click)="deleteEpisode($event, episode)" [attr.aria-label]="'Delete ' + episode.title">×</button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-tip">
+        <span class="tip-icon" aria-hidden="true">✧</span>
+        <strong>Your voice, your vision.</strong>
+        <p>Every draft is yours to shape before you press play.</p>
+      </div>
+      <span class="sidebar-version">VOICECAST STUDIO · PREVIEW</span>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Studio</span><span class="breadcrumb-divider">/</span><strong>New episode</strong></div>
+      <div class="connection-pill" [class.ready]="studioReady">
+        <span class="connection-dot"></span>
+        {{ !studioReady ? 'Connecting' : demoMode ? 'Demo mode' : 'AI studio ready' }}
+      </div>
+    </header>
+
+    <div class="page-content">
+      <section class="welcome-row">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-star">✦</span> FROM A THOUGHT TO A LISTEN</p>
+          <h1>Say it. Shape it.<br /><span>Hear it come alive.</span></h1>
+          <p class="welcome-copy">Start with something on your mind. VoiceCast finds a direction, drafts a podcast, and leaves the creative choices with you.</p>
+        </div>
+      </section>
+
+      <div *ngIf="demoMode && studioReady" class="demo-banner">
+        <span class="banner-icon" aria-hidden="true">✦</span>
+        <div><strong>Preview mode</strong><span>Connect an OpenAI-compatible provider in the backend to generate and revise with AI.</span></div>
+      </div>
+
+      <p *ngIf="error" class="alert error-alert" role="alert"><span aria-hidden="true">!</span>{{ error }}</p>
+      <p *ngIf="notice" class="alert notice-alert" role="status"><span aria-hidden="true">✓</span>{{ notice }}</p>
+
+      <section class="idea-card">
+        <div class="section-topline">
+          <div class="section-number">01</div>
+          <div>
+            <p class="eyebrow">YOUR STARTING POINT</p>
+            <h2>What would you like to talk about?</h2>
+          </div>
+          <button class="sample-button" type="button" (click)="useSampleIdea()">Try a sample idea <span aria-hidden="true">↗</span></button>
+        </div>
+
+        <div class="idea-input-wrap">
+          <textarea
+            [(ngModel)]="idea"
+            maxlength="4000"
+            placeholder="A thought, a story, a question… anything you’d like to explore out loud."
+            aria-label="Your podcast idea"
+          ></textarea>
+          <div *ngIf="interimTranscript" class="interim-transcript" aria-live="polite">{{ interimTranscript }}</div>
+          <div class="idea-input-footer">
+            <button class="voice-button" type="button" [class.recording]="isListening" (click)="toggleIdeaRecording()" [attr.aria-pressed]="isListening">
+              <span class="mic-icon" aria-hidden="true">{{ isListening ? '■' : '●' }}</span>
+              {{ isListening ? 'Listening — tap to finish' : 'Speak your idea' }}
+              <span *ngIf="isListening" class="recording-pulse"></span>
+            </button>
+            <span class="character-count">{{ idea.length }}/4000</span>
+          </div>
+        </div>
+
+        <div class="generation-controls">
+          <label class="control-field">
+            <span>TONE</span>
+            <select [(ngModel)]="tone" aria-label="Podcast tone">
+              <option *ngFor="let option of tones" [value]="option">{{ option }}</option>
+            </select>
+          </label>
+          <label class="control-field duration-field">
+            <span>EPISODE LENGTH</span>
+            <select [(ngModel)]="durationMinutes" aria-label="Episode length">
+              <option *ngFor="let duration of durations" [ngValue]="duration">{{ duration }} minute{{ duration > 1 ? 's' : '' }}</option>
+            </select>
+          </label>
+          <button class="generate-button" type="button" [disabled]="!idea.trim() || isGenerating" (click)="generatePodcast()">
+            <span *ngIf="isGenerating" class="button-spinner"></span>
+            <span>{{ isGenerating ? 'Finding your story…' : 'Find my story' }}</span>
+            <span *ngIf="!isGenerating" class="button-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <p class="privacy-hint"><span aria-hidden="true">⌑</span> Your idea is sent to the configured AI provider only when you create a draft.</p>
+      </section>
+
+      <section *ngIf="script" id="episode-studio" class="episode-studio">
+        <div class="episode-heading">
+          <div class="episode-heading-copy">
+            <p class="eyebrow"><span class="section-number small">02</span> YOUR EPISODE DRAFT</p>
+            <input [(ngModel)]="title" maxlength="160" class="episode-title-input" aria-label="Episode title" />
+            <p class="episode-topic"><span aria-hidden="true">◉</span> {{ selectedTopic }}</p>
+          </div>
+          <span class="draft-badge"><span aria-hidden="true">✦</span> {{ demoMode ? 'Sample draft' : 'AI draft' }}</span>
+        </div>
+
+        <div class="related-topics">
+          <div class="related-heading">
+            <span>EXPLORE ANOTHER ANGLE</span>
+            <small>Choose one to reshape the episode</small>
+          </div>
+          <div class="topic-chips">
+            <button *ngFor="let topic of relatedTopics" type="button" (click)="generatePodcast(topic)" [disabled]="isGenerating" class="topic-chip">
+              {{ topic }} <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="workbench-grid">
+          <section class="script-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">THE WORDS</p><h3>Your script</h3></div>
+              <span class="editable-tag"><span aria-hidden="true">✎</span> Editable</span>
+            </div>
+            <textarea class="script-editor" [(ngModel)]="script" maxlength="30000" aria-label="Edit your podcast script"></textarea>
+            <div class="revision-box">
+              <label for="revision-instruction">Tell VoiceCast what to change</label>
+              <div class="revision-input-row">
+                <input
+                  id="revision-instruction"
+                  [(ngModel)]="revisionInstruction"
+                  maxlength="1000"
+                  placeholder="Make the opening more personal…"
+                  (keyup.enter)="reviseScript()"
+                />
+                <button class="talk-edit-button" type="button" [class.recording]="isListeningForEdit" (click)="talkToEdit()" [attr.aria-label]="isListeningForEdit ? 'Stop voice edit' : 'Speak an edit instruction'">
+                  {{ isListeningForEdit ? '■' : '●' }}
+                </button>
+                <button class="revise-button" type="button" [disabled]="!revisionInstruction.trim() || isRevising" (click)="reviseScript()">
+                  {{ isRevising ? 'Editing…' : 'Apply edit' }}
+                </button>
+              </div>
+              <p>Type an edit or tap the mic and say what you’d like to change.</p>
+            </div>
+          </section>
+
+          <aside class="listen-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">THE LISTEN</p><h3>Make it yours</h3></div>
+              <span class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+
+            <button class="listen-button" type="button" [disabled]="!script" (click)="togglePlayback()">
+              <span class="play-icon" aria-hidden="true">{{ isPlaying ? 'Ⅱ' : '▶' }}</span>
+              <span><strong>{{ isPlaying ? 'Stop preview' : 'Listen to your draft' }}</strong><small>Browser voice preview</small></span>
+            </button>
+
+            <label class="control-field voice-field">
+              <span>VOICE</span>
+              <select [(ngModel)]="selectedVoiceName" aria-label="Narrator voice">
+                <option *ngFor="let voice of voices" [value]="voice.name">{{ voice.name }} · {{ voice.lang }}</option>
+                <option *ngIf="voices.length === 0" value="">Default browser voice</option>
+              </select>
+            </label>
+
+            <div class="soundtrack-section">
+              <div class="soundtrack-heading">
+                <span class="sound-icon" aria-hidden="true">♫</span>
+                <div><strong>Add your sound</strong><small>Optional background audio</small></div>
+              </div>
+              <input #soundFile type="file" accept="audio/*" class="visually-hidden" (change)="onSoundtrackSelected($event)" />
+              <button class="soundtrack-picker" type="button" (click)="soundFile.click()">
+                <span>{{ soundtrackName || 'Choose an audio file' }}</span><span aria-hidden="true">＋</span>
+              </button>
+              <div *ngIf="soundtrackUrl" class="volume-row">
+                <span>Sound level</span>
+                <input type="range" min="0" max="0.6" step="0.01" [ngModel]="soundtrackVolume" (ngModelChange)="setSoundtrackVolume($event)" aria-label="Soundtrack volume" />
+              </div>
+              <audio #soundtrackPlayer [src]="soundtrackUrl || null" [volume]="soundtrackVolume" loop></audio>
+            </div>
+
+            <div class="listen-actions">
+              <button class="save-button" type="button" [disabled]="isSaving" (click)="saveEpisode()">
+                {{ isSaving ? 'Saving…' : 'Save episode' }}
+              </button>
+              <button class="download-button" type="button" (click)="downloadScript()" aria-label="Download script as a text file">↓</button>
+            </div>
+            <p class="local-audio-note">Your uploaded sound stays on this device. Preview is not exported as a mixed audio file yet.</p>
+          </aside>
+        </div>
+      </section>
+
+      <footer class="page-footer"><span>✦</span> A good story starts with your voice <span>✦</span></footer>
+    </div>
+  </main>
+</div>

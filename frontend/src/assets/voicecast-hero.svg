@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="420" viewBox="0 0 820 420" fill="none">
+  <defs>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientTransform="matrix(0 185 -230 0 625 202)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5E9C9" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#F5E9C9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mic" x1="576" x2="683" y1="97" y2="281" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDF5"/>
+      <stop offset="1" stop-color="#E9E6D6"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="629" x2="655" y1="270" y2="355" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8B9B83"/>
+      <stop offset="1" stop-color="#627967"/>
+    </linearGradient>
+    <filter id="shadow" width="210" height="260" x="526" y="71" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feGaussianBlur in="BackgroundImageFix" stdDeviation="13"/>
+      <feComposite in2="SourceAlpha" operator="in" result="effect1_backgroundBlur"/>
+      <feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="9"/>
+      <feGaussianBlur stdDeviation="10"/>
+      <feComposite in2="hardAlpha" operator="out"/>
+      <feColorMatrix values="0 0 0 0 0.35 0 0 0 0 0.39 0 0 0 0 0.31 0 0 0 0.14 0"/>
+      <feBlend in2="effect1_backgroundBlur" result="effect2_dropShadow"/>
+      <feBlend in="SourceGraphic" in2="effect2_dropShadow" result="shape"/>
+    </filter>
+  </defs>
+  <ellipse cx="626" cy="206" fill="url(#halo)" rx="214" ry="192"/>
+  <circle cx="635" cy="202" r="145" stroke="#DED9C4" stroke-opacity=".62"/>
+  <circle cx="635" cy="202" r="122" stroke="#E4D9BD" stroke-opacity=".62" stroke-dasharray="2 8"/>
+  <path d="M512 175c-18 17-28 39-28 63m278-63c18 17 28 39 28 63" stroke="#B5C0AD" stroke-linecap="round" stroke-width="3" stroke-opacity=".7"/>
+  <path d="M525 191c-11 13-17 29-17 47m246-47c11 13 17 29 17 47" stroke="#C9A97D" stroke-linecap="round" stroke-width="2" stroke-opacity=".68"/>
+  <g filter="url(#shadow)">
+    <rect x="578" y="94" width="108" height="190" rx="54" fill="url(#mic)" stroke="#D7D1BF" stroke-width="2"/>
+    <path d="M594 151c12-12 25-18 38-18s27 6 38 18m-76 17c12-12 25-18 38-18s27 6 38 18m-76 17c12-12 25-18 38-18s27 6 38 18" stroke="#98A48E" stroke-linecap="round" stroke-width="3" stroke-opacity=".72"/>
+    <path d="M632 285v44m-38 0h76" stroke="url(#stem)" stroke-linecap="round" stroke-width="8"/>
+    <path d="M601 329h62" stroke="#667E68" stroke-linecap="round" stroke-width="9"/>
+  </g>
+  <path d="M544 319c-31-5-49-25-57-57 30 3 49 21 57 57Zm-13 22c-27 4-47-6-61-29 26-5 47 5 61 29Zm176-36c25-8 39-26 42-53-24 7-39 24-42 53Zm10 29c24-1 40-14 48-38-24 2-40 15-48 38Z" fill="#91A487" fill-opacity=".72"/>
+  <path d="M543 320c-14-20-28-39-45-57m207 56c13-19 25-36 43-54" stroke="#738A73" stroke-linecap="round" stroke-width="2"/>
+  <path d="M727 84l5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Z" fill="#B38D5C" fill-opacity=".8"/>
+  <path d="M501 110l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" fill="#82937C"/>
+  <circle cx="746" cy="288" r="5" fill="#D1A66D"/>
+  <circle cx="531" cy="88" r="4" fill="#D1A66D"/>
+</svg>
