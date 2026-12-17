@@ -42,6 +42,16 @@ npm start
 
 Open <http://localhost:4301>. The API health check is at <http://localhost:5200/health>. Without AI configuration, generation and editing use sample logic and the UI displays a Preview mode notice. The API can also start without PostgreSQL for a quick preview; in that case, saved episodes are held in memory and disappear when the API restarts.
 
+## Install on a phone
+
+The Angular frontend is an installable Progressive Web App (PWA). Build it with `npm run build` and deploy the contents of `frontend/dist/voicecast-studio/browser` to an HTTPS website. Before building for deployment, set `apiBaseUrl` in `frontend/src/assets/runtime-config.js` to the public HTTPS origin of the API. Configure the API's `Cors__AllowedOrigins` setting to the exact frontend origin (for example, `https://voicecast.example.com`).
+
+On Android, open the deployed URL in Chrome and choose **Install app**. On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. The service worker caches the app shell; podcast generation and episode storage still require the API and an internet connection. Browser speech input and voices vary by device and browser.
+
+The GitHub Pages build runs a client-only sample mode: draft generation and edits are examples, and saved episodes stay in that browser's local storage. It does not expose or call the API. Configure a secured, hosted API separately for real AI generation and shared database storage.
+
+This is still a portfolio MVP without sign-in, user isolation, or rate limits. Do not expose a production API or database publicly until those protections and appropriate data-retention controls are in place.
+
 ## Enable real AI generation
 
 Configure an OpenAI-compatible chat-completions provider in the backend process environment. Never put the key in Angular code or commit it:

@@ -5,6 +5,10 @@ using VoiceCast.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var allowedOrigins = builder.Configuration["Cors:AllowedOrigins"]?
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    ?? ["http://localhost:4301", "capacitor://localhost"];
+
 var connectionString = builder.Configuration.GetConnectionString("VoiceCastDatabase");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -17,7 +21,7 @@ else
 }
 builder.Services.AddHttpClient<PodcastAiService>();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins("http://localhost:4301", "capacitor://localhost")
+    policy.WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()));
 

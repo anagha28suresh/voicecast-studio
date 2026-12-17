@@ -10,6 +10,13 @@ interface PodcastDraft {
   demoMode: boolean;
 }
 
+interface VoiceCastWindow extends Window {
+  voicecastConfig?: {
+    apiBaseUrl?: string;
+    demoMode?: boolean;
+  };
+}
+
 interface PodcastEpisode extends PodcastDraft {
   id: string;
   idea: string;
@@ -48,6 +55,11 @@ interface BrowserSpeechRecognition {
   stop(): void;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 interface SpeechRecognitionWindow extends Window {
   SpeechRecognition?: new () => BrowserSpeechRecognition;
   webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
@@ -63,7 +75,14 @@ interface SpeechRecognitionWindow extends Window {
 export class AppComponent implements OnInit, OnDestroy {
   @ViewChild('soundtrackPlayer') private soundtrackElement?: ElementRef<HTMLAudioElement>;
 
-  readonly apiBaseUrl = 'http://localhost:5200';
+  private readonly localDemoMode = (window as VoiceCastWindow).voicecastConfig?.demoMode
+    ?? window.location.hostname.endsWith('.github.io');
+  readonly apiBaseUrl = (
+    (window as VoiceCastWindow).voicecastConfig?.apiBaseUrl
+    || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:5200'
+      : window.location.origin)
+  ).replace(/\/+$/, '');
   readonly tones = ['Warm and thoughtful', 'Curious and conversational', 'Upbeat and playful', 'Calm and reflective'];
   readonly durations = [1, 2, 3, 5];
 
@@ -77,6 +96,7 @@ export class AppComponent implements OnInit, OnDestroy {
   demoMode = true;
   persistentStorage = false;
   studioReady = false;
+  canInstallApp = false;
   isListening = false;
   isListeningForEdit = false;
   isGenerating = false;
@@ -95,9 +115,24 @@ export class AppComponent implements OnInit, OnDestroy {
   soundtrackVolume = 0.18;
 
   private recognition?: BrowserSpeechRecognition;
+  private deferredInstallPrompt?: BeforeInstallPromptEvent;
+  private readonly onBeforeInstallPrompt = (event: Event): void => {
+    event.preventDefault();
+    this.deferredInstallPrompt = event as BeforeInstallPromptEvent;
+    this.canInstallApp = true;
+    this.changeDetector.markForCheck();
+  };
+  private readonly onAppInstalled = (): void => {
+    this.deferredInstallPrompt = undefined;
+    this.canInstallApp = false;
+    this.changeDetector.markForCheck();
+  };
+
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
 
   ngOnInit(): void {
+    window.addEventListener('beforeinstallprompt', this.onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', this.onAppInstalled);
     void this.loadStudio();
     this.loadVoices();
     if ('speechSynthesis' in window) {
@@ -106,6 +141,8 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('beforeinstallprompt', this.onBeforeInstallPrompt);
+    window.removeEventListener('appinstalled', this.onAppInstalled);
     this.stopPlayback();
     this.recognition?.stop();
     if (this.soundtrackUrl) {
@@ -113,6 +150,28 @@ export class AppComponent implements OnInit, OnDestroy {
     }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = null;
+    }
+  }
+
+  async installApp(): Promise<void> {
+    const prompt = this.deferredInstallPrompt;
+    if (!prompt) {
+      return;
+    }
+
+    this.deferredInstallPrompt = undefined;
+    this.canInstallApp = false;
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        this.notice = 'VoiceCast was installed on your device.';
+      }
+    } catch (error) {
+      console.error('VoiceCast install prompt failed.', error);
+      this.error = 'Could not open the install prompt. Try installing VoiceCast from your browser menu.';
+    } finally {
+      this.changeDetector.markForCheck();
     }
   }
 
@@ -169,28 +228,36 @@ export class AppComponent implements OnInit, OnDestroy {
     this.notice = '';
     this.isGenerating = true;
     try {
-      const response = await fetch(`${this.apiBaseUrl}/api/studio/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          idea: spokenIdea,
-          selectedTopic: this.selectedTopic || null,
-          tone: this.tone,
-          durationMinutes: this.durationMinutes
-        })
-      });
+      let draft: PodcastDraft;
+      if (this.localDemoMode) {
+        draft = this.createLocalDemoDraft(spokenIdea, this.selectedTopic);
+      } else {
+        const response = await fetch(`${this.apiBaseUrl}/api/studio/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            idea: spokenIdea,
+            selectedTopic: this.selectedTopic || null,
+            tone: this.tone,
+            durationMinutes: this.durationMinutes
+          })
+        });
 
-      if (!response.ok) {
-        throw new Error(await this.readError(response));
+        if (!response.ok) {
+          throw new Error(await this.readError(response));
+        }
+
+        draft = await response.json() as PodcastDraft;
       }
 
-      const draft = await response.json() as PodcastDraft;
       this.title = draft.title;
       this.selectedTopic = draft.selectedTopic;
       this.relatedTopics = draft.relatedTopics;
       this.script = draft.script;
       this.demoMode = draft.demoMode;
-      this.notice = draft.demoMode
+      this.notice = this.localDemoMode
+        ? 'Local sample mode is active. Drafts are generated on this device and are not AI-generated.'
+        : draft.demoMode
         ? `Sample mode is active. Set AI:ApiKey in the backend environment to generate real AI drafts.${this.persistentStorage ? '' : ' Episodes are stored in memory until the API restarts.'}`
         : 'Draft created. Review and edit it before listening or saving.';
       setTimeout(() => document.getElementById('episode-studio')?.scrollIntoView({ behavior: 'smooth' }));
@@ -212,21 +279,29 @@ export class AppComponent implements OnInit, OnDestroy {
     this.notice = '';
     this.isRevising = true;
     try {
-      const response = await fetch(`${this.apiBaseUrl}/api/studio/revise`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ script: this.script, instruction })
-      });
+      let result: { script: string; demoMode: boolean };
+      if (this.localDemoMode) {
+        result = { script: this.reviseLocalDemoScript(this.script, instruction), demoMode: true };
+      } else {
+        const response = await fetch(`${this.apiBaseUrl}/api/studio/revise`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ script: this.script, instruction })
+        });
 
-      if (!response.ok) {
-        throw new Error(await this.readError(response));
+        if (!response.ok) {
+          throw new Error(await this.readError(response));
+        }
+
+        result = await response.json() as { script: string; demoMode: boolean };
       }
 
-      const result = await response.json() as { script: string; demoMode: boolean };
       this.script = result.script;
       this.demoMode = result.demoMode;
       this.revisionInstruction = '';
-      this.notice = result.demoMode
+      this.notice = this.localDemoMode
+        ? 'A simple sample edit was applied on this device. Configure an AI backend for natural-language revisions.'
+        : result.demoMode
         ? 'The sample editor applied a simple edit. Configure an AI provider for natural-language revisions.'
         : 'Your requested edit is ready. Listen again or make another change.';
     } catch (error) {
@@ -341,6 +416,26 @@ export class AppComponent implements OnInit, OnDestroy {
     this.notice = '';
     this.isSaving = true;
     try {
+      if (this.localDemoMode) {
+        const episode: PodcastEpisode = {
+          id: crypto.randomUUID(),
+          idea: this.idea.trim(),
+          title: this.title.trim(),
+          selectedTopic: this.selectedTopic,
+          relatedTopics: [...this.relatedTopics],
+          script: this.script,
+          tone: this.tone,
+          durationMinutes: this.durationMinutes,
+          demoMode: true,
+          createdAt: new Date().toISOString()
+        };
+        this.episodes = [episode, ...this.episodes];
+        if (this.persistLocalEpisodes()) {
+          this.notice = 'Episode saved on this device in this browser.';
+        }
+        return;
+      }
+
       const response = await fetch(`${this.apiBaseUrl}/api/episodes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -391,6 +486,14 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     try {
+      if (this.localDemoMode) {
+        this.episodes = this.episodes.filter(item => item.id !== episode.id);
+        if (this.persistLocalEpisodes()) {
+          this.notice = 'Episode deleted from this device.';
+        }
+        return;
+      }
+
       const response = await fetch(`${this.apiBaseUrl}/api/episodes/${episode.id}`, { method: 'DELETE' });
       if (!response.ok && response.status !== 404) {
         throw new Error(await this.readError(response));
@@ -471,6 +574,15 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private async loadStudio(): Promise<void> {
     try {
+      if (this.localDemoMode) {
+        this.demoMode = true;
+        this.persistentStorage = false;
+        this.studioReady = true;
+        this.episodes = this.readLocalEpisodes();
+        this.notice = 'Local sample mode is active. Saved episodes stay in this browser on this device.';
+        return;
+      }
+
       const response = await fetch(`${this.apiBaseUrl}/api/studio/status`);
       if (!response.ok) {
         throw new Error(await this.readError(response));
@@ -495,6 +607,95 @@ export class AppComponent implements OnInit, OnDestroy {
       throw new Error(await this.readError(response));
     }
     this.episodes = await response.json() as PodcastEpisode[];
+  }
+
+  private createLocalDemoDraft(idea: string, selectedTopic: string): PodcastDraft {
+    const trimmedIdea = idea.trim();
+    const punctuationIndex = trimmedIdea.search(/[.!?]/);
+    let topic = selectedTopic.trim()
+      || (punctuationIndex > 0 && punctuationIndex < 100
+        ? trimmedIdea.slice(0, punctuationIndex)
+        : trimmedIdea.slice(0, 90));
+    topic = topic.slice(0, 90).trimEnd();
+
+    return {
+      title: `A fresh take on ${topic}`,
+      selectedTopic: topic,
+      relatedTopics: [
+        `A personal perspective on ${topic}`,
+        `Small changes connected to ${topic}`,
+        `Questions worth exploring about ${topic}`
+      ],
+      script: `[Opening]
+Welcome to VoiceCast. Today, we're exploring ${topic}.
+
+[The idea]
+This episode starts with something you brought into the conversation: ${trimmedIdea}
+Rather than treating one experience as a universal answer, let's stay curious about what it can mean to different people.
+
+[A few angles]
+One angle is the personal perspective: what does this topic look like in an ordinary day?
+Another is the small changes connected to it. Tiny experiments can be easier to reflect on than sweeping promises.
+And there are questions worth exploring: what feels helpful, what might be different for someone else, and what would you like to learn next?
+
+[Closing]
+Keep the part that resonates and leave the rest. Thanks for listening to VoiceCast. We'll pick up another idea next time.`,
+      demoMode: true
+    };
+  }
+
+  private reviseLocalDemoScript(script: string, instruction: string): string {
+    if (/short|brief/i.test(instruction)) {
+      const words = script.split(/\s+/).filter(Boolean);
+      return words.slice(0, Math.max(35, Math.floor(words.length * 2 / 3))).join(' ');
+    }
+
+    if (/intro|opening/i.test(instruction)) {
+      return `[New opening]\nLet's begin with a question: what does this idea look like in your everyday life?\n\n${script}`;
+    }
+
+    return `${script.trim()}\n\n[Demo edit]\nRequested change: ${instruction.trim()}\nConnect an AI provider to apply natural-language edits to the script.`;
+  }
+
+  private readLocalEpisodes(): PodcastEpisode[] {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem('voicecast-demo-episodes') ?? '[]');
+      return Array.isArray(stored) ? stored.filter(this.isPodcastEpisode) : [];
+    } catch (error) {
+      console.error('Could not read local demo episodes.', error);
+      this.error = 'Saved demo episodes could not be loaded from this browser.';
+      return [];
+    }
+  }
+
+  private persistLocalEpisodes(): boolean {
+    try {
+      localStorage.setItem('voicecast-demo-episodes', JSON.stringify(this.episodes));
+      return true;
+    } catch (error) {
+      console.error('Could not save local demo episodes.', error);
+      this.error = 'Could not save episodes in this browser. Check available device storage.';
+      return false;
+    }
+  }
+
+  private isPodcastEpisode(value: unknown): value is PodcastEpisode {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+
+    const episode = value as Record<string, unknown>;
+    return typeof episode['id'] === 'string'
+      && typeof episode['idea'] === 'string'
+      && typeof episode['title'] === 'string'
+      && typeof episode['selectedTopic'] === 'string'
+      && Array.isArray(episode['relatedTopics'])
+      && episode['relatedTopics'].every(topic => typeof topic === 'string')
+      && typeof episode['script'] === 'string'
+      && typeof episode['tone'] === 'string'
+      && typeof episode['durationMinutes'] === 'number'
+      && typeof episode['demoMode'] === 'boolean'
+      && typeof episode['createdAt'] === 'string';
   }
 
   private loadVoices(): void {

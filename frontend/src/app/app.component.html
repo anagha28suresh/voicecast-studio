@@ -42,6 +42,7 @@
   <main class="main-content">
     <header class="topbar">
       <div class="breadcrumb"><span>Studio</span><span class="breadcrumb-divider">/</span><strong>New episode</strong></div>
+      <button *ngIf="canInstallApp" class="install-button" type="button" (click)="installApp()">Install app</button>
       <div class="connection-pill" [class.ready]="studioReady">
         <span class="connection-dot"></span>
         {{ !studioReady ? 'Connecting' : demoMode ? 'Demo mode' : 'AI studio ready' }}

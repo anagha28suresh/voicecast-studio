@@ -291,6 +291,23 @@
   font-weight: 650;
 }
 
+.install-button {
+  margin-left: auto;
+  margin-right: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: #526f5f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.install-button:hover {
+  background: #3f5c4d;
+}
+
 .connection-pill {
   display: flex;
   align-items: center;
