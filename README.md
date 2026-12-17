@@ -44,9 +44,13 @@ Open <http://localhost:4301>. The API health check is at <http://localhost:5200/
 
 ## Install on a phone
 
-VoiceCast includes PWA support, but its public GitHub Pages site has been disabled. The repository remains public; there is currently no public install URL. To install it privately, deploy it to an HTTPS host with access restricted to your account, then use the host's URL on your phone.
+VoiceCast includes PWA support and is offline by default: its GitHub Pages site is not published unless you manually run the deployment workflow. The repository is public, and anyone with the URL can use the site after you publish it.
 
-On Android, open the private URL in Chrome and choose **Install app** (or use the app's install button if shown). On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. The service worker caches the app shell. Browser speech input and voices vary by device and browser.
+To publish the frontend, open the repository's **Actions** tab, select **Publish to GitHub Pages**, choose the `main` branch, and click **Run workflow**. The workflow builds the Angular app and publishes it at `https://anagha28suresh.github.io/voicecast-studio/`. It deploys only the static frontend; no API keys or secrets are needed, and AI generation and shared episode storage require a separately hosted API.
+
+To take the site offline later, open **Settings > Pages** and click **Unpublish site**. This does not make the repository private or remove its source code.
+
+On Android, open the published URL in Chrome and choose **Install app** (or use the app's install button if shown). On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. The service worker caches the app shell. Browser speech input and voices vary by device and browser.
 
 To connect a hosted API for real AI generation and shared episode storage, build the frontend with `npm run build` and deploy `frontend/dist/voicecast-studio/browser` to an HTTPS website. Set `apiBaseUrl` in `frontend/src/assets/runtime-config.js` to the public HTTPS API origin, and configure the API's `Cors__AllowedOrigins` to the exact frontend origin (for example, `https://voicecast.example.com`).
 
