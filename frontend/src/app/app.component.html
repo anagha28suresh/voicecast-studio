@@ -113,7 +113,8 @@
             <span *ngIf="!isGenerating" class="button-arrow" aria-hidden="true">↗</span>
           </button>
         </div>
-        <p class="privacy-hint"><span aria-hidden="true">⌑</span> Your idea is sent to the configured AI provider only when you create a draft.</p>
+        <p *ngIf="localDemoMode" class="privacy-hint"><span aria-hidden="true">⌑</span> Typed ideas and sample drafts stay in this browser. Speech input follows your browser’s privacy settings.</p>
+        <p *ngIf="!localDemoMode" class="privacy-hint"><span aria-hidden="true">⌑</span> Your idea and script are sent to the configured AI provider only when you create or revise a draft.</p>
       </section>
 
       <section *ngIf="script" id="episode-studio" class="episode-studio">

@@ -75,7 +75,7 @@ interface SpeechRecognitionWindow extends Window {
 export class AppComponent implements OnInit, OnDestroy {
   @ViewChild('soundtrackPlayer') private soundtrackElement?: ElementRef<HTMLAudioElement>;
 
-  private readonly localDemoMode = (window as VoiceCastWindow).voicecastConfig?.demoMode
+  readonly localDemoMode = (window as VoiceCastWindow).voicecastConfig?.demoMode
     ?? window.location.hostname.endsWith('.github.io');
   readonly apiBaseUrl = (
     (window as VoiceCastWindow).voicecastConfig?.apiBaseUrl
