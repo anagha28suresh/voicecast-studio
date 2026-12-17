@@ -44,9 +44,9 @@ Open <http://localhost:4301>. The API health check is at <http://localhost:5200/
 
 ## Install on a phone
 
-The live installable demo is [VoiceCast Studio on GitHub Pages](https://anagha28suresh.github.io/voicecast-studio/). It runs in client-only sample mode: drafts and edits use sample logic, and saved episodes remain in this browser on this device.
+VoiceCast includes PWA support, but its public GitHub Pages site has been disabled. The repository remains public; there is currently no public install URL. To install it privately, deploy it to an HTTPS host with access restricted to your account, then use the host's URL on your phone.
 
-On Android, open the demo URL in Chrome and choose **Install app** (or use the app's install button if shown). On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. The service worker caches the app shell. Browser speech input and voices vary by device and browser.
+On Android, open the private URL in Chrome and choose **Install app** (or use the app's install button if shown). On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. The service worker caches the app shell. Browser speech input and voices vary by device and browser.
 
 To connect a hosted API for real AI generation and shared episode storage, build the frontend with `npm run build` and deploy `frontend/dist/voicecast-studio/browser` to an HTTPS website. Set `apiBaseUrl` in `frontend/src/assets/runtime-config.js` to the public HTTPS API origin, and configure the API's `Cors__AllowedOrigins` to the exact frontend origin (for example, `https://voicecast.example.com`).
 
